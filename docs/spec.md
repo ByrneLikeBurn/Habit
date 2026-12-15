@@ -258,7 +258,7 @@ The day key is an `Int`, yyyymmdd, computed in the user's calendar with a settab
 
 ## Milestones
 
-**Owner**, 14 November 2026.
+**Owner**, 14 November 2026. Changed by the owner on 15 December 2026: Scenes moved from 5 to 14, last. Number 5 is not used.
 
 | # | Milestone | Holds |
 |---|---|---|
@@ -267,7 +267,6 @@ The day key is an `Int`, yyyymmdd, computed in the user's calendar with a settab
 | 3 | Pausing | `Pause` records, Vacation Mode, Gentle Mode, pausing one habit, run maths for days logged while paused, one Home Screen widget |
 | | Stop and report | |
 | 4 | Pencil and Watercolor | Both styles, their fonts, the style picker, the custom colour ring |
-| 5 | Scenes | The scene card, the five palettes by clock, "Follow the scene" for marks, the Lake, then each other scene through the scene gate |
 | 6 | Sync | Skipped until the owner says |
 | 7 | Ambient | Widgets, App Intents surfaces, Watch app and complication |
 | 8 | Nudges | Scheduling engine, wording tones, settings |
@@ -275,9 +274,10 @@ The day key is an `Int`, yyyymmdd, computed in the user's calendar with a settab
 | 10 | NFC | Tag writing and the Shortcuts walkthrough |
 | 11 | Obsidian | Append to our own file, then the daily-note option |
 | 12 | Removal | Restore, Recently Deleted, purge |
-| 13 | Polish | Accessibility audit, Dynamic Type sweep, the usage data page if approved |
+| 13 | Polish | A last accessibility check across every screen, the usage data page if approved. Accessibility is audited in every milestone that changes the UI |
+| 14 | Scenes | The scene card, the five palettes by clock, "Follow the scene" for marks, the Lake, then each other scene through the scene gate |
 
-**Art is supplemental. Owner.** Scene art waits for milestone 5. Until then Today has no card and marks use a swatch. The default swatch is Blue (**Owner**). Whether each style gets its own drawing of a scene is decided in milestone 5.
+**Art is supplemental. Owner.** Scene art waits for milestone 14, the last. Until then Today has no card and marks use a swatch. The default swatch is Blue (**Owner**). Whether each style gets its own drawing of a scene is decided in milestone 14.
 
 ## Usage data
 

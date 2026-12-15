@@ -77,8 +77,9 @@ These outrank every other instruction. Violating one is a bug, however good the 
 
 **Phases.**
 - Phase 1 is design. It ends with a stop. No Swift is written in phase 1.
-- Phase 2 milestones, in order, as the owner changed them on 14 November 2026: 1 Core loop in Pen and ink. 2 History, export and import. 3 Pausing and one Home Screen widget. Stop and report. 4 Pencil and Watercolor. 5 Scenes. 6 Sync (skipped until the owner says). 7 Ambient. 8 Nudges. 9 Ordering. 10 NFC. 11 Obsidian. 12 Removal. 13 Polish. Scene art is supplemental. No scene card or palette is built before milestone 5. What each holds is in `docs/spec.md`.
+- Phase 2 milestones, in order, as the owner changed them on 14 November 2026 and 15 December 2026: 1 Core loop in Pen and ink. 2 History, export and import. 3 Pausing and one Home Screen widget. Stop and report. 4 Pencil and Watercolor. 6 Sync (skipped until the owner says). 7 Ambient. 8 Nudges. 9 Ordering. 10 NFC. 11 Obsidian. 12 Removal. 13 Polish. 14 Scenes. Number 5 is not used, so the other numbers stay as they were. Scene art is supplemental and comes last. No scene card or palette is built before milestone 14. What each holds is in `docs/spec.md`.
 - After each milestone, run the reviews on the diff as separate subagents (see Review lenses), fix what is valid, and send a report.
+- Accessibility is audited in every milestone that changes the UI, not saved for Polish. The owner set this on 15 December 2026.
 - No scene is built that the owner has not approved.
 
 **Scope.**
