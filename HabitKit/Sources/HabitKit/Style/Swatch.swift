@@ -5,7 +5,7 @@ import Foundation
 public enum Swatch: String, CaseIterable, Sendable, Codable, Identifiable {
     case ochre, moss, leaf, teal, blue, indigo, plum, graphite
 
-    /// Blue until scenes arrive in milestone 14. The owner set this.
+    /// Blue until scenes arrive in milestone 13. The owner set this.
     public static let `default` = Swatch.blue
 
     /// An unknown stored value falls back to the default.
