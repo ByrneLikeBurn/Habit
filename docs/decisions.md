@@ -332,7 +332,7 @@ One entry per decision that changed the brief. Each says what changed and why, i
 - Habit detail has no Pause for dates link. On a page about one habit it was the only control that acted on every habit (senior designer, product owner, and the returning user's second option). Pausing one habit for past dates is owed to 13.
 - `docs/spec.md` now describes milestone 3 as built: status, Gentle Mode, pausing, the widget's rows, Undo, and the Mac Habits menu (product owner).
 - Not adopted: cutting the widget's New habit and Today places (product owner). The intent and its fresh-place handling are needed for the count sheet; the other two places are one enum case each, and the UI and UX designer and first-day user asked for them.
-- The illustrator found nothing built toward scenes. At AX5 a scene card above the pause line would crowd the first row; that is a gate for milestone 5.
+- The illustrator found nothing built toward scenes. At AX5 a scene card above the pause line would crowd the first row; that is a gate for milestone 13, Scenes.
 - Round two. Today's pause line hides its button only while the Undo line is about a pause that covers every habit; a line about one habit leaves it. A cancelled undo is taken off the Edit menu as well. A widget tap never closes New habit or Edit habit, which may hold typed changes; the place is dropped. The outlined capsule turns to a rounded rectangle at accessibility sizes. Asked for by the senior designer and the UI and UX designer.
 - The Pause for dates form also stays open on a widget tap (first-day user). Each pause undo is held by its Command-Z handler, because the undo manager does not retain its target (UI and UX designer).
 
@@ -344,3 +344,6 @@ One entry per decision that changed the brief. Each says what changed and why, i
 - A habit paused on its own does not count as still to do (behavioural scientist).
 - Tested: `settledRowsGiveWayToWhatIsLeft`, `aPausedHabitIsNotToDo`, `aLostKeptRowIsFilledInItsPlace`.
 
+**Scenes move to the end, 15 December 2026.** The owner moved Scenes from milestone 5 to the end, after Polish. The scene art and other flourishes were holding up the core app. The owner asked for the milestones to be renumbered with no gap: Sync is now 5, Ambient 6, Nudges 7, Ordering 8, NFC 9, Obsidian 10, Removal 11, Polish 12 and Scenes 13. The gates in `docs/findings.md` and the milestone numbers in `docs/spec.md` use the new numbers. Older review files in `docs/reviews` keep the old numbers. Marks keep the Blue default until milestone 13.
+
+**Accessibility is audited in every milestone, 15 December 2026.** The owner set this. Polish keeps a last check across every screen, and no longer holds the audit itself.

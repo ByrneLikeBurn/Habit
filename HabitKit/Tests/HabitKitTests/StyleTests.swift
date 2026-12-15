@@ -27,7 +27,7 @@ struct StyleTests {
             }
         }
         for swatch in Swatch.allCases { colours["swatch \(swatch)"] = swatch.rgb }
-        // Palettes ship in milestone 5. Their stops are checked now, from the token file.
+        // Palettes ship in milestone 13. Their stops are checked now, from the token file.
         let palettes = try #require(try tokensJSON()["palettes"] as? [String: [String: Any]])
         for (name, palette) in palettes {
             for (key, value) in palette {
@@ -102,7 +102,7 @@ struct StyleTests {
         #expect(StyleID.resolve(nil) == .penAndInk)
         #expect(Swatch.resolve("crimson") == .blue)
         #expect(AppearanceChoice.resolve("sepia") == .system)
-        // Scenes and palettes do not exist until milestone 5. Their fallbacks to Lake and auto are tested then.
+        // Scenes and palettes do not exist until milestone 13. Their fallbacks to Lake and auto are tested then.
     }
 }
 

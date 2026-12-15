@@ -258,7 +258,7 @@ The day key is an `Int`, yyyymmdd, computed in the user's calendar with a settab
 
 ## Milestones
 
-**Owner**, 14 November 2026.
+**Owner**, 14 November 2026. Changed by the owner on 15 December 2026: Scenes moved from 5 to the end, as 13, and the milestones after it moved up one.
 
 | # | Milestone | Holds |
 |---|---|---|
@@ -267,17 +267,17 @@ The day key is an `Int`, yyyymmdd, computed in the user's calendar with a settab
 | 3 | Pausing | `Pause` records, Vacation Mode, Gentle Mode, pausing one habit, run maths for days logged while paused, one Home Screen widget |
 | | Stop and report | |
 | 4 | Pencil and Watercolor | Both styles, their fonts, the style picker, the custom colour ring |
-| 5 | Scenes | The scene card, the five palettes by clock, "Follow the scene" for marks, the Lake, then each other scene through the scene gate |
-| 6 | Sync | Skipped until the owner says |
-| 7 | Ambient | Widgets, App Intents surfaces, Watch app and complication |
-| 8 | Nudges | Scheduling engine, wording tones, settings |
-| 9 | Ordering | Focus, manual, by time, then learned |
-| 10 | NFC | Tag writing and the Shortcuts walkthrough |
-| 11 | Obsidian | Append to our own file, then the daily-note option |
-| 12 | Removal | Restore, Recently Deleted, purge |
-| 13 | Polish | Accessibility audit, Dynamic Type sweep, the usage data page if approved |
+| 5 | Sync | Skipped until the owner says |
+| 6 | Ambient | Widgets, App Intents surfaces, Watch app and complication |
+| 7 | Nudges | Scheduling engine, wording tones, settings |
+| 8 | Ordering | Focus, manual, by time, then learned |
+| 9 | NFC | Tag writing and the Shortcuts walkthrough |
+| 10 | Obsidian | Append to our own file, then the daily-note option |
+| 11 | Removal | Restore, Recently Deleted, purge |
+| 12 | Polish | A last accessibility check across every screen, the usage data page if approved. Accessibility is audited in every milestone that changes the UI |
+| 13 | Scenes | The scene card, the five palettes by clock, "Follow the scene" for marks, the Lake, then each other scene through the scene gate |
 
-**Art is supplemental. Owner.** Scene art waits for milestone 5. Until then Today has no card and marks use a swatch. The default swatch is Blue (**Owner**). Whether each style gets its own drawing of a scene is decided in milestone 5.
+**Art is supplemental. Owner.** Scene art waits for milestone 13, the last. Until then Today has no card and marks use a swatch. The default swatch is Blue (**Owner**). Whether each style gets its own drawing of a scene is decided in milestone 13.
 
 ## Usage data
 
@@ -291,7 +291,7 @@ The day key is an `Int`, yyyymmdd, computed in the user's calendar with a settab
 
 **Owner**, 14 November 2026: design, UI and UX questions follow the expert reviews.
 
-- Milestone 1 holds the Edit form and Archive. Recently Deleted and purge stay in milestone 12. Kind is locked after the first log.
+- Milestone 1 holds the Edit form and Archive. Recently Deleted and purge stay in milestone 11. Kind is locked after the first log.
 - The default tap amount is 1 when the target is 20 or less. Above that it is empty, which means a tap opens the count sheet.
 - You has one setting for which side the control sits on.
 - There are three tabs: Today, History, You. Tags is a row in You, on iPhone only.
@@ -334,7 +334,7 @@ The behavioural scientist, neurodiversity and returning-user lenses reviewed `do
 
 ## Milestone 2 screens
 
-Drawn in `docs/mockups/png/sheet-m2.png`, in Pen and ink. Redrawn on 15 November to the rules below. Built in milestone 2 and captured in `docs/screenshots/m2/`. The Watch is milestone 7.
+Drawn in `docs/mockups/png/sheet-m2.png`, in Pen and ink. Redrawn on 15 November to the rules below. Built in milestone 2 and captured in `docs/screenshots/m2/`. The Watch is milestone 6.
 
 - Habit detail in month, week and year views. A future day shows its date alone. The year starts in the month the habit was added and labels its months.
 - Stats: Days done, Days logged, and a total in the user's unit, with the start date. Current run and Longest run appear only when "Show runs" is on.
@@ -408,7 +408,7 @@ Not adopted: filling the past-day amount with what is left to the target. A past
 
 **Import and the one write path.** The engineering, QA and security reviews agree. Import does not call the intent once per log, because each call saves on its own and a failure part way would leave half a file written. Import gets one named function in `LogWriter`, `importEvents`, which checks every log, inserts them all and saves once. It shares the amount cap, the habit check and the day-key check with live logging. It keeps each log's id, day key, timestamp and source, and sets the device value to "imported". It never alters a value: one bad log refuses the whole file. It gives no haptic and no Undo line, and reloads widgets once at the end. The source check gains a pattern so only the import file may call it. The owner approved the new wording of invariant 5 on 15 November 2026, and it is in `CLAUDE.md`.
 
-**Password on export. Later, not in the MVP.** The reviews agree it should exist, off by default, in milestone 13 or sooner if testing asks for it. One switch on the export screen, "Protect with a password". The password is typed once and shown, with a hide button. The field is marked as a new password so the system password manager may offer to save it. The owner agreed to that on 15 November 2026: a saved password may sync through iCloud Keychain, because it is the user's own Apple account and not a server run for this app. The app never stores, reads back or logs the password and calls no keychain API. There is no hint and no recovery. The screen keeps the line "Habit cannot recover this password. Save it somewhere you will find it later." and does not promise a save offer. The file name ends in "-protected". Built with Apple's frameworks only: PBKDF2 for the key, AES-GCM for the file, a fresh salt and nonce each time. To check on a device: whether the system offers to save a password with no account or domain.
+**Password on export. Later, not in the MVP.** The reviews agree it should exist, off by default, in milestone 12 or sooner if testing asks for it. One switch on the export screen, "Protect with a password". The password is typed once and shown, with a hide button. The field is marked as a new password so the system password manager may offer to save it. The owner agreed to that on 15 November 2026: a saved password may sync through iCloud Keychain, because it is the user's own Apple account and not a server run for this app. The app never stores, reads back or logs the password and calls no keychain API. There is no hint and no recovery. The screen keeps the line "Habit cannot recover this password. Save it somewhere you will find it later." and does not promise a save offer. The file name ends in "-protected". Built with Apple's frameworks only: PBKDF2 for the key, AES-GCM for the file, a fresh salt and nonce each time. To check on a device: whether the system offers to save a password with no account or domain.
 
 **Words.** "No history yet" becomes "Nothing logged so far" and shows only for a habit with no logs ever.
 
@@ -454,7 +454,7 @@ Drawn in `m2-hist-month.png`, `m2-hist-many.png` and `m2-hist-empty.png`. The pr
 
 **After the low-vision and tired-user check.** The month strip stays. Its dash is thicker and as wide as the cell, the diamond fills the cell, and the dot is 4 points. The same shapes are used in the year view. Month shows the year view's key above the rows, because part done is a triangle here and hatching in Week, and the change of shape needs its key in view. The diamond's entry reads "Logged while paused or on a day off", because both states draw it. The key adds "Not logged" when Show days not logged is on, and "Today". Days to come draw nothing in Week and in Month. An archived row has no today outline, because it cannot be logged. Not drawn: Month with many rows.
 
-**The product owner's test, run on 15 November.** The product owner had said to cut Month if the strip cannot be read in Pencil or Watercolor. The strip was drawn in all three styles, light and dark, in `sheet-hist-month.png`, and measured. Marks are 4.1:1 to 4.4:1 and the dot is 4.9:1 to 5.4:1 in all six. Pen and ink and Pencil keep all five states apart. Watercolor was weakest: its part-done shape was a low half-round that sat beside the paused dash. It is now a half-disc split top to bottom, at full mark height, here and in the year view. Verdict: Month stays, because it is the only screen that shows every habit across a month. Conditions for milestone 4: check the strip at the largest text size and with a blur test in all three styles. If either fails, Month moves to milestone 13 and History becomes Week only, with no control. Measured again against the worst grain pixel in an empty band of each frame: marks are 3.96:1 or better and the dot is 4.85:1 or better in all six, against a floor of 3:1. These are drawings at twice size with 256 colours, so the build measures again on a simulator. The low-vision reviewer measured the new Watercolor part-done shape: 4.24:1 on paper and 4.37:1 on ink, and it stays apart from done and from the dash under a blur test. Its nearest neighbour under heavy blur is the 4 point dot, told apart mainly by blue against grey. The dash is now the width of the square, so a dash, a diamond and a dash in a row do not join.
+**The product owner's test, run on 15 November.** The product owner had said to cut Month if the strip cannot be read in Pencil or Watercolor. The strip was drawn in all three styles, light and dark, in `sheet-hist-month.png`, and measured. Marks are 4.1:1 to 4.4:1 and the dot is 4.9:1 to 5.4:1 in all six. Pen and ink and Pencil keep all five states apart. Watercolor was weakest: its part-done shape was a low half-round that sat beside the paused dash. It is now a half-disc split top to bottom, at full mark height, here and in the year view. Verdict: Month stays, because it is the only screen that shows every habit across a month. Conditions for milestone 4: check the strip at the largest text size and with a blur test in all three styles. If either fails, Month moves to milestone 12 and History becomes Week only, with no control. Measured again against the worst grain pixel in an empty band of each frame: marks are 3.96:1 or better and the dot is 4.85:1 or better in all six, against a floor of 3:1. These are drawings at twice size with 256 colours, so the build measures again on a simulator. The low-vision reviewer measured the new Watercolor part-done shape: 4.24:1 on paper and 4.37:1 on ink, and it stays apart from done and from the dash under a blur test. Its nearest neighbour under heavy blur is the 4 point dot, told apart mainly by blue against grey. The dash is now the width of the square, so a dash, a diamond and a dash in a row do not join.
 
 **Widget, clear mode.** Drawn in `m3-w-clear.png`. The drawing fails contrast on its wallpaper: text and marks measure between 1.8:1 and 2.9:1. In the build the system's vibrant foreground and glass backing draw the text and marks, and the widget is tested on the lightest wallpaper. No widget row draws the plus, in any mode, because it hid the part-done hatching and the whole row is the button.
 
@@ -477,7 +477,7 @@ Drawn in `docs/mockups/png/sheet-ax.png`. The accessibility and low-vision revie
 
 ## Mac window, milestones 2 and 3
 
-Drawn in `docs/mockups/png/sheet-mac.png`. The Apple platform designer and the accessibility reviewer saw the first draft on 15 November 2026 and found it read as a phone app in a window. These are the rules after their findings. The Watch app is milestone 7, so no Watch screens are owed for milestones 2 and 3.
+Drawn in `docs/mockups/png/sheet-mac.png`. The Apple platform designer and the accessibility reviewer saw the first draft on 15 November 2026 and found it read as a phone app in a window. These are the rules after their findings. The Watch app is milestone 6, so no Watch screens are owed for milestones 2 and 3.
 
 **Window.** The sidebar holds Today and History. Back, New Habit and Edit sit in the window toolbar, not in the page. Content may grow to about 720 points. A History row puts the name and its seven days on one line. A past day and the forms open as sheets on the window. Hints say "Click", not "Tap".
 
@@ -503,7 +503,7 @@ Each needs the owner. The recommendation is mine.
 
 | # | Decision | Recommendation | Blocks |
 |---|---|---|---|
-| 3 | The usage data page | Build it in milestone 13 from the existing log fields | Milestone 13 |
+| 3 | The usage data page | Build it in milestone 12 from the existing log fields | Milestone 12 |
 | 4 | Display fonts for Pencil and Watercolor | Decide after the Pencil design pass | Milestone 4 |
 | 5 | The items marked Guess in this file | Accept as written | The milestone that first uses each |
 | 6 | Keep the span a habit was archived, so Bring back can treat it as a pause and not break a run. This needs a new optional field or model, so it is a schema change | Built in milestone 3 with no schema change: Bring back pauses the span from the day it was archived through yesterday, with Undo. Decide the schema question only if that is not enough | Milestone 3, built |
