@@ -18,6 +18,8 @@ public struct WidgetSnapshot: Equatable, Sendable {
         public var paused: Bool
         /// The unit, for VoiceOver's "Adds 250 ml".
         public var unit: String = ""
+        /// Today's rule has no set days, so nothing is owed, logged or not.
+        public var noSetDays: Bool = false
     }
 
     public var day: DayKey
@@ -42,9 +44,10 @@ public struct WidgetSnapshot: Equatable, Sendable {
     }
 
     /// The rows that fit in `room`. When all fit, Today's order. When some must be dropped, the rows are
-    /// chosen at the day's first draw and `kept` all day, so a logged row stays and shows its mark, and
-    /// nothing moves under the next tap. At that first draw, rows still to do (nothing logged, or part done)
-    /// take the places first, each group in Today's order. While paused nothing is owed: Today's order.
+    /// chosen at the day's first draw and `kept`, so a logged row stays and shows its mark, and nothing moves
+    /// under the next tap. At that first draw, rows still to do (nothing logged, or part done) take the places
+    /// first, each group in Today's order. While paused nothing is owed: Today's order. `chosenRows` says
+    /// when kept rows give way.
     public func shownRows(room: Int, kept: [UUID] = []) -> [Row] {
         guard rows.count > room else { return rows }
         let byID = Dictionary(rows.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
@@ -61,34 +64,45 @@ public struct WidgetSnapshot: Equatable, Sendable {
         return shown
     }
 
-    /// A row that asks for a tap: nothing logged, or part done. A habit paused on its own is not owed.
-    private func isToDo(_ row: Row) -> Bool { !row.paused && (row.total <= 0 || row.state == .partDone) }
+    /// A row that asks for a tap: nothing logged, or part done. A habit paused on its own is not owed, and
+    /// neither is one with no set days today.
+    private func isToDo(_ row: Row) -> Bool {
+        !row.paused && !row.noSetDays && (row.total <= 0 || row.state == .partDone)
+    }
 
     /// The rows chosen for each room size, 1 to 4, given what was kept earlier today. With `rechooseSettled`,
-    /// a room whose kept rows are all settled (none left to do) is chosen again, so the widget goes back to
-    /// prompting what is left. The provider passes it only a while after the last widget tap, so a row
-    /// never moves straight after the tap that logged it.
+    /// each settled kept row (nothing left to do) gives its place to the next row still to do that is not
+    /// shown, in Today's order, and the rows still to do stay where they are. So one row left part done, or
+    /// skipped, never keeps the done rows on the widget all day. The provider passes it only a while after the
+    /// last widget tap, so a row never moves straight after the tap that logged it.
     public func chosenRows(kept: [Int: [UUID]], rechooseSettled: Bool = false) -> [Int: [UUID]] {
         let byID = Dictionary(rows.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         return Dictionary(uniqueKeysWithValues: (1...4).map { room in
-            var keep = kept[room] ?? []
-            if rechooseSettled, !keep.isEmpty, hasSettled(keep, byID: byID) { keep = [] }
+            var keep = Array((kept[room] ?? []).prefix(room))
+            if rechooseSettled { keep = givingWay(keep, byID: byID) }
             return (room, shownRows(room: room, kept: keep).map(\.id))
         })
     }
 
-    /// True when some room's kept rows are all settled while other rows are still to do, so a later draw
-    /// would choose again. The provider uses it to ask for a reload then.
+    /// True when some room shows a settled row while a row not shown is still to do, so a later draw would
+    /// change it. The provider uses it to ask for a reload then.
     public func hasSettledRoom(kept: [Int: [UUID]]) -> Bool {
         let byID = Dictionary(rows.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
-        return kept.values.contains { !$0.isEmpty && hasSettled($0, byID: byID) }
+        return kept.contains { room, ids in
+            let shown = Array(ids.prefix(room))
+            return givingWay(shown, byID: byID) != shown
+        }
     }
 
-    private func hasSettled(_ ids: [UUID], byID: [UUID: Row]) -> Bool {
+    /// `ids` with each settled row replaced, in its place, by the next row still to do that is not shown.
+    /// A row that has gone is left for `shownRows` to fill.
+    private func givingWay(_ ids: [UUID], byID: [UUID: Row]) -> [UUID] {
         let shown = Set(ids)
-        let noneToDo = ids.allSatisfy { byID[$0].map { !isToDo($0) } ?? true }
-        let othersToDo = rows.contains { !shown.contains($0.id) && isToDo($0) }
-        return noneToDo && othersToDo
+        var waiting = rows.filter { !shown.contains($0.id) && isToDo($0) }.makeIterator()
+        return ids.map { id in
+            guard let row = byID[id], !isToDo(row), let next = waiting.next() else { return id }
+            return next.id
+        }
     }
 
     /// The widget's mark size. Its diamond (68% of the mark) sits well above the 12 point jump in the cut.
@@ -110,7 +124,8 @@ public struct WidgetSnapshot: Equatable, Sendable {
                                       noSetDays: state == .noSetDays, paused: paused, locale: locale)
                 : nil
             return Row(id: habit.id, name: habit.name, symbolName: habit.symbolName, kind: habit.kind, state: state,
-                       total: total, countLine: count, tapAmount: habit.tapAmount, paused: paused, unit: habit.unit)
+                       total: total, countLine: count, tapAmount: habit.tapAmount, paused: paused, unit: habit.unit,
+                       noSetDays: habit.hasNoSetDays(on: today))
         }
         return WidgetSnapshot(day: today, paused: SharedPauseStatus.of(sharedPauses, today: today).isPaused,
                               rows: rows, hasHabits: !Ordering.sorted(habits).isEmpty)

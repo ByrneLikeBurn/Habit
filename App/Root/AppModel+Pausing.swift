@@ -36,6 +36,11 @@ final class Once {
     func cancel() { action = nil }
 }
 
+/// True for a pause that a later change or another undo has removed. An older undo then has nothing to act on,
+/// and reading the deleted model could trap.
+@MainActor
+private func isGone(_ pause: Pause) -> Bool { pause.isDeleted || pause.modelContext == nil }
+
 /// The pause change whose Undo line is showing.
 @MainActor
 struct PauseLineUndo {
@@ -52,16 +57,28 @@ extension AppModel {
     /// Shows the line and registers the same undo with the undo manager, so the line and Command-Z never both act.
     private func offerUndo(_ message: String, name: String? = nil, status: String? = nil, action: String,
                            made: Pause? = nil, shared: Bool = false, context: ModelContext, undo: @escaping () throws -> Void) {
+        var lineID: UUID?
         let once = Once { [weak self] in
-            self?.pauseLine = nil
-            self?.perform(context) { try undo() }
+            guard let self else { return }
+            // Run from Command-Z, the line goes too, so no Undo is left on screen that does nothing.
+            if let lineID {
+                if undoLine?.id == lineID { undoLine = nil }
+                if pauseLine?.lineID == lineID { pauseLine = nil }
+            }
+            perform(context) { try undo() }
         }
         // Registered on the Once, so a control that does the same undo can take this entry off the Edit menu.
         // The undo manager does not retain its target, so the handler holds the Once itself; an older entry
         // still works after a later line replaces this one.
         undoManager?.registerUndo(withTarget: once) { _ in MainActor.assumeIsolated { once.run() } }
         undoManager?.setActionName(action)
-        var line = UndoLine(message: message, name: name, status: status) { once.run() }
+        // Run from the line, the Edit menu entry goes too, so no Command-Z is left that does nothing.
+        var line = UndoLine(message: message, name: name, status: status) { [weak self] in
+            once.run()
+            self?.undoManager?.removeAllActions(withTarget: once)
+        }
+        lineID = line.id
+        if let made { undoByMadePause[made.persistentModelID] = once }
         line.changesSharedPause = shared
         pauseLine = PauseLineUndo(lineID: line.id, once: once, made: made?.persistentModelID)
         show(line)
@@ -72,6 +89,16 @@ extension AppModel {
     private func isUndoOfShowingLine(_ pause: Pause) -> Bool {
         guard let pauseLine, pauseLine.made == pause.persistentModelID, undoLine?.id == pauseLine.lineID else { return false }
         return true
+    }
+
+    /// Takes the undo of each pause in `removed` off the Edit menu. Those pauses are gone, so the undo has
+    /// nothing to act on.
+    private func dropUndos(of removed: [PersistentIdentifier]) {
+        for id in removed {
+            guard let once = undoByMadePause.removeValue(forKey: id) else { continue }
+            once.cancel()
+            undoManager?.removeAllActions(withTarget: once)
+        }
     }
 
     /// Closes the showing pause line without running its undo, after a control did the same thing.
@@ -93,6 +120,7 @@ extension AppModel {
         guard done, let pause else { return }
         // The line shows where the tap was, so a slip on the button is one tap from undone.
         offerUndo(String(localized: "Everything is paused."), action: String(localized: "Pause Everything"), made: pause, shared: true, context: context) {
+            guard !isGone(pause) else { return }
             try PauseWriter.end(pause, today: today, in: context)
         }
     }
@@ -104,6 +132,7 @@ extension AppModel {
         let isInverse = before.contains(where: isUndoOfShowingLine)
         let copies = before.map { ($0.persistentModelID, PauseCopy($0)) }
         var removed: [PauseCopy] = []
+        var removedIDs: [PersistentIdentifier] = []
         let done = perform(context) {
             let endings = try PauseWriter.endShared(today: today, in: context)
             resumedShared = endings.compactMap { pause, ending in
@@ -112,8 +141,10 @@ extension AppModel {
             }
             let left = Set(try PauseWriter.sharedPauses(in: context).map(\.persistentModelID))
             removed = copies.filter { !left.contains($0.0) }.map(\.1)
+            removedIDs = copies.map(\.0).filter { !left.contains($0) }
         }
         guard done else { return }
+        dropUndos(of: removedIDs)
         if isInverse {
             closePauseLine()
             announce(String(localized: "Pause undone."))
@@ -128,7 +159,7 @@ extension AppModel {
         let message = resumed.isEmpty ? String(localized: "Pause undone.") : String(localized: "Resumes tomorrow.")
         offerUndo(message, name: name, status: name == nil ? nil : message, action: String(localized: "Resume"), shared: name == nil, context: context) { [weak self] in
             for copy in removed { try copy.restore(in: context) }
-            for item in resumed { try PauseWriter.keep(item.pause, previousEnd: item.previousEnd, in: context) }
+            for item in resumed where !isGone(item.pause) { try PauseWriter.keep(item.pause, previousEnd: item.previousEnd, in: context) }
             self?.resumedShared = []
         }
     }
@@ -172,6 +203,7 @@ extension AppModel {
         guard perform(context, { pause = try PauseWriter.pause(habit, today: today, in: context) }), let pause else { return }
         offerUndo(String(localized: "\(habit.name) is paused.", comment: "Undo line and VoiceOver after Pause this habit. The placeholder is the habit's name."),
                   name: habit.name, status: String(localized: "Paused"), action: String(localized: "Pause"), made: pause, context: context) {
+            guard !isGone(pause) else { return }
             try PauseWriter.end(pause, today: today, in: context)
         }
     }
@@ -181,9 +213,11 @@ extension AppModel {
         let today = clock.today
         guard let open = (habit.pauses ?? []).first(where: { $0.covers(today) && $0.endDay == nil }) else { return }
         let copy = PauseCopy(open)
+        let openID = open.persistentModelID
         let isInverse = isUndoOfShowingLine(open)
         var ending: PauseWriter.Ending?
         guard perform(context, { ending = try PauseWriter.end(open, today: today, in: context) }), let ending else { return }
+        if case .removed = ending { dropUndos(of: [openID]) }
         if isInverse {
             closePauseLine()
             announce(String(localized: "Pause undone."))
@@ -198,10 +232,13 @@ extension AppModel {
     /// "Resume tomorrow" in the Pause for dates form: kept for "Keep paused" on Today, with Undo.
     func resumeDates(_ pause: Pause, context: ModelContext, clock: HabitClock) {
         let copy = PauseCopy(pause)
+        let id = pause.persistentModelID
         var ending: PauseWriter.Ending?
         guard perform(context, { ending = try PauseWriter.end(pause, today: clock.today, in: context) }), let ending else { return }
         switch ending {
-        case .removed: offerResumed(removed: [copy], resumed: [], context: context)
+        case .removed:
+            dropUndos(of: [id])
+            offerResumed(removed: [copy], resumed: [], context: context)
         case .endsToday(let previous):
             resumedShared = [ResumedPause(pause: pause, previousEnd: previous)]
             offerResumed(removed: [], resumed: resumedShared, context: context)
@@ -214,12 +251,14 @@ extension AppModel {
             let oldFirst = pause.start, oldLast = pause.end
             guard perform(context, { try PauseWriter.change(pause, first: first, last: last, in: context) }) else { return }
             offerUndo(String(localized: "Dates changed", comment: "Undo line, a status, not a command."), action: String(localized: "Change Dates"), context: context) {
+                guard !isGone(pause) else { return }
                 try PauseWriter.change(pause, first: oldFirst, last: oldLast, in: context)
             }
         } else if let last {
             var added: Pause?
             guard perform(context, { added = try PauseWriter.addDates(first: first, last: last, in: context) }), let added else { return }
             offerUndo(String(localized: "Dates paused", comment: "Undo line after a new Pause for dates, a status, not a command."), action: String(localized: "Pause for Dates"), context: context) {
+                guard !isGone(added) else { return }
                 try PauseWriter.remove(added, in: context)
             }
         }
@@ -228,7 +267,9 @@ extension AppModel {
     /// Removing a pause changes how its days draw, so Undo puts the same dates back.
     func removePause(_ pause: Pause, context: ModelContext) {
         let copy = PauseCopy(pause)
+        let id = pause.persistentModelID
         guard perform(context, { try PauseWriter.remove(pause, in: context) }) else { return }
+        dropUndos(of: [id])
         offerUndo(String(localized: "Pause removed", comment: "Undo line, a status, not a command."), action: String(localized: "Remove Pause"), context: context) {
             try copy.restore(in: context)
         }

@@ -41,6 +41,22 @@ final class PausingUITests: XCTestCase {
         XCTAssertTrue(app.buttons["pause-line-button"].waitForExistence(timeout: 2))
     }
 
+    /// A pause made in You shows its Undo line in You only, so Today's pause line keeps its own button.
+    func testPausingInYouLeavesTodaysButton() {
+        let you = app.tabBars.buttons["You"]
+        XCTAssertTrue(you.waitForExistence(timeout: 5))
+        you.tap()
+        let toggle = app.switches["you-pause-everything"]
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+        while !toggle.isHittable { app.swipeUp() }
+        toggle.switches.firstMatch.tap()
+        XCTAssertTrue(app.buttons["Undo"].waitForExistence(timeout: 2))
+        app.tabBars.buttons["Today"].tap()
+        let line = app.buttons["pause-line-button"]
+        XCTAssertTrue(line.waitForExistence(timeout: 2))
+        XCTAssertEqual(line.label, "Undo pause")
+    }
+
     /// A slip on Pause everything is one tap from undone: the Undo line shows where the tap was.
     func testPauseEverythingSlipIsUndoneFromTheLine() {
         let pause = app.buttons["pause-everything"]

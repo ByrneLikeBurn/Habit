@@ -22,8 +22,9 @@ struct PauseLineView: View {
                     // At accessibility sizes the helper is not drawn. VoiceOver still reads it.
                     .accessibilityLabel(Text("\(title) \(helper)"))
                     .accessibilityAddTraits(.isHeader)
-                // While the Undo line for a pause change shows, it is the one undo, so this button waits.
-                if let button = buttonTitle, model.undoLine?.changesSharedPause != true {
+                // While the Undo line for a pause change shows on Today, it is the one undo, so this button waits.
+                // A line made on another tab does not show here, so the button stays.
+                if let button = buttonTitle, !(model.undoLine?.changesSharedPause == true && model.undoLine?.tab == .today) {
                     Button(button) { act() }
                         .buttonStyle(.outlinedCapsule)
                         .accessibilityIdentifier("pause-line-button")

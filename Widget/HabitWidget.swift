@@ -30,7 +30,9 @@ struct TodayProvider: TimelineProvider {
     }
 
     func getSnapshot(in context: Context, completion: @escaping (TodayEntry) -> Void) {
-        Task { @MainActor in completion(Self.timeline().entries.first ?? placeholder(in: context)) }
+        // The gallery preview draws without saving rows, so it never fixes the day's rows before the widget is placed.
+        let saves = !context.isPreview
+        Task { @MainActor in completion(Self.timeline(saves: saves).entries.first ?? placeholder(in: context)) }
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<TodayEntry>) -> Void) {
@@ -43,7 +45,7 @@ struct TodayProvider: TimelineProvider {
 
     /// The entries, and when settled rows should give way to rows still to do, if that is later today.
     @MainActor
-    static func timeline() -> (entries: [TodayEntry], settleAt: Date?) {
+    static func timeline(saves: Bool = true) -> (entries: [TodayEntry], settleAt: Date?) {
         guard case .success(let container) = SharedStore.container else { return ([], nil) }
         // A fresh context each time, so writes from the app are read, not a cached copy.
         let context = ModelContext(container)
@@ -54,6 +56,7 @@ struct TodayProvider: TimelineProvider {
         // of a day finds the rows it drew.
         // Rows that are all done give way to rows still to do once the last widget tap is a while past.
         let now = clock.now()
+        let read = WidgetRows.stored
         let settleAt = WidgetRows.lastTap.map { $0.addingTimeInterval(WidgetRows.settleTime) }
         let settled = settleAt.map { now >= $0 } ?? true
         var chosen: [DayKey: [Int: [UUID]]] = [:]
@@ -63,14 +66,14 @@ struct TodayProvider: TimelineProvider {
             // Only the day's events are fetched; the widget's memory stays flat as history grows.
             let snapshot = WidgetSnapshot.make(habits: habits, sharedPauses: shared, today: day,
                                                totals: (try? LogWriter.dayTotals(on: day, in: context)) ?? [:])
-            let stored = WidgetRows.kept(on: day)
+            let stored = WidgetRows.kept(on: day, in: read)
             let isToday = day == clock.today
             let kept = chosen[day] ?? snapshot.chosenRows(kept: stored, rechooseSettled: isToday && settled)
             if isToday && !settled && snapshot.hasSettledRoom(kept: kept) { askLater = true }
             chosen[day] = kept
             return TodayEntry(date: date, snapshot: snapshot, kept: kept)
         }
-        WidgetRows.keep(chosen, today: clock.today)
+        if saves { WidgetRows.keep(chosen, today: clock.today, read: read) }
         return (entries, askLater ? settleAt : nil)
     }
 }

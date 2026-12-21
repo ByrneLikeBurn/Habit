@@ -413,6 +413,43 @@ struct WidgetSnapshotTests {
         #expect(done.shownRows(room: 2, kept: later[2] ?? []).map(\.name) == ["C", "D"])
     }
 
+    /// One row left part done keeps its place, and the done row beside it gives way to a row still to do,
+    /// so the done rows never stay all day.
+    @Test func aDoneRowGivesWayInItsPlaceWhileAPartDoneRowStays() throws {
+        let context = try makeContext()
+        var habits: [Habit] = []
+        for (i, name) in ["A", "Water", "C", "D"].enumerated() {
+            let habit = name == "Water" ? addHabit(name, .counted, target: 8, unit: "glasses", in: context) : addHabit(name, in: context)
+            habit.sortIndex = i
+            habits.append(habit)
+        }
+        let ahead = WidgetSnapshot.make(habits: habits, sharedPauses: [], today: today).chosenRows(kept: [:])
+        #expect(ahead[2]?.count == 2)
+        try log(.tap, habits[0], day: today, context)
+        try log(.add(3), habits[1], day: today, context)
+        let snapshot = WidgetSnapshot.make(habits: habits, sharedPauses: [], today: today)
+        #expect(snapshot.hasSettledRoom(kept: ahead))
+        #expect(snapshot.chosenRows(kept: ahead)[2] == ahead[2])
+        let later = snapshot.chosenRows(kept: ahead, rechooseSettled: true)
+        #expect(snapshot.shownRows(room: 2, kept: later[2] ?? []).map(\.name) == ["C", "Water"])
+        // Once nothing shown is settled, nothing moves.
+        #expect(!snapshot.hasSettledRoom(kept: later))
+        #expect(snapshot.chosenRows(kept: later, rechooseSettled: true) == later)
+    }
+
+    /// A habit with no set days is never owed, so it does not take a place ahead of one still to do.
+    @Test func aNoSetDaysHabitIsNotToDo() throws {
+        let context = try makeContext()
+        var habits: [Habit] = []
+        for (i, name) in ["Guitar", "Read", "Walk"].enumerated() {
+            let habit = name == "Guitar" ? addHabit(name, schedule: [], in: context) : addHabit(name, in: context)
+            habit.sortIndex = i
+            habits.append(habit)
+        }
+        let snapshot = WidgetSnapshot.make(habits: habits, sharedPauses: [], today: today)
+        #expect(snapshot.shownRows(room: 2).map(\.name) == ["Read", "Walk"])
+    }
+
     /// A habit paused on its own is not owed, so it does not take a place ahead of one still to do.
     @Test func aPausedHabitIsNotToDo() throws {
         let context = try makeContext()

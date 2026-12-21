@@ -56,6 +56,9 @@ struct RootView: View {
             }
             .sheet(item: $model.counting, onDismiss: openPending) { request in
                 CountSheet(habit: request.habit, day: request.day)
+                    // The flag lives as long as the sheet, so a window closed with it up clears it too.
+                    .onAppear { if request.fromWidget { WidgetCountSheet.isOpen = true } }
+                    .onDisappear { if request.fromWidget { WidgetCountSheet.isOpen = false } }
             }
             .sheet(item: $model.pauseForm, onDismiss: openPending) { request in
                 PauseDatesForm(pause: request.pause, clock: settings.clock)
@@ -78,8 +81,20 @@ struct RootView: View {
         // Every save in the app redraws the widget: logs, pauses, edits, order and import.
         .onReceive(NotificationCenter.default.publisher(for: ModelContext.didSave)) { note in
             // Only the app's own writes let the widget choose its rows again. A widget tap run in this
-            // process saves through its own context, and its rows must stay put.
-            if (note.object as? ModelContext) === context { WidgetRows.forget(settings.clock.today) }
+            // process saves through its own context, and its rows must stay put. A count sheet opened by a
+            // widget row is part of that tap, so it keeps the rows too.
+            if (note.object as? ModelContext) === context {
+                if WidgetCountSheet.isOpen {
+                    WidgetRows.noteTap(at: settings.clock.now())
+                } else {
+                    WidgetRows.forget(settings.clock.today)
+                }
+            }
+            WidgetReload.now()
+        }
+        // The widget's entries are instants in the old time zone. While the app runs, a new zone redraws it.
+        .onReceive(NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange)) { _ in
+            WidgetRows.forget(settings.clock.today)
             WidgetReload.now()
         }
         // A widget tap that cannot log opens the place it names.
@@ -120,7 +135,7 @@ struct RootView: View {
             var fetch = FetchDescriptor<Habit>(predicate: #Predicate { $0.id == id })
             fetch.fetchLimit = 1
             if let habit = try? context.fetch(fetch).first, habit.deletedAt == nil {
-                model.counting = CountRequest(habit: habit, day: settings.clock.today)
+                model.counting = CountRequest(habit: habit, day: settings.clock.today, fromWidget: true)
             }
         }
     }

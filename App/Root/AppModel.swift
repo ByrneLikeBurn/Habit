@@ -30,9 +30,18 @@ struct UndoLine: Identifiable {
 }
 
 /// The count sheet's subject.
+/// A count sheet opened by a widget row is up in some window. Each window's save handler reads this, so with two
+/// windows on iPad they agree: its save is part of that widget tap and keeps the widget's rows.
+@MainActor
+enum WidgetCountSheet {
+    static var isOpen = false
+}
+
 struct CountRequest: Identifiable {
     let habit: Habit
     let day: DayKey
+    /// Opened by a widget row, so a log made here counts as a widget tap and the widget's rows stay put.
+    var fromWidget = false
     var id: UUID { habit.id }
 }
 
@@ -99,6 +108,9 @@ final class AppModel {
     /// The pause change whose Undo line is showing, and the pause it made, if any. Undoing that pause by
     /// any other control is the same undo: the line goes and no new line comes.
     @ObservationIgnored var pauseLine: PauseLineUndo?
+    /// The undo of each pause change that made a pause, by that pause. When a later control removes the pause,
+    /// its undo leaves the Edit menu, so Command-Z never reaches an undo with nothing to act on.
+    @ObservationIgnored var undoByMadePause: [PersistentIdentifier: Once] = [:]
     /// Pauses ended today from Today, for "Keep paused".
     var resumedShared: [ResumedPause] = []
     /// Changes on every log and take-back, for one haptic.
