@@ -72,6 +72,9 @@ struct TodayWidgetView: View {
                 layout(room: rooms[0], style)
             }
         }
+        // The small widget's text stops growing at AX2, where the header, a two-line name and the mark fit
+        // its 138 points. Past that the one row left could not drop, so the text would have to shrink.
+        .dynamicTypeSize(family == .systemSmall ? ...DynamicTypeSize.accessibility2 : ...DynamicTypeSize.accessibility5)
         .environment(\.style, style)
         .containerBackground(for: .widget) { style.paper }
     }
@@ -116,8 +119,11 @@ struct TodayWidgetView: View {
                     .foregroundStyle(quiet)
             }
         }
-        // The header keeps to one line at every size, so the rows get the room.
-        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        // The header keeps to one line at every size, so the rows get the room. The paused small widget at
+        // accessibility sizes holds "Today", the count not shown and the pause symbol in 138 points, so it stays
+        // at the standard size; at xxxLarge "Today" broke in two.
+        .dynamicTypeSize(family == .systemSmall && entry.snapshot.paused && typeSize.isAccessibilitySize
+                         ? ...DynamicTypeSize.large : ...DynamicTypeSize.xxxLarge)
         .accessibilityElement(children: .combine)
     }
 
@@ -213,7 +219,6 @@ struct WidgetRow: View {
                     .font(style.label(.footnote))
                     .foregroundStyle(style.text)
                     .lineLimit(row.countLine == nil || typeSize.isAccessibilitySize ? 2 : 1)
-                    .minimumScaleFactor(stacked ? 0.8 : 1)
                     .fixedSize(horizontal: false, vertical: stacked)
                 // A counted tap may not change the mark, so the count shows what the tap did.
                 // At accessibility sizes the name takes both lines and VoiceOver reads the count.
